@@ -1,0 +1,23 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: saga-orchestrator
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/sagadb?createDatabaseIfNotExist=true}
+    username: ${DB_USER:saga}
+    password: ${DB_PASSWORD:saga}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+logging:
+  level:
+    org.springframework.web: INFO
+services:
+  booking: ${BOOKING_URL:http://localhost:8081}
+  payment: ${PAYMENT_URL:http://localhost:8082}
+  ticketing: ${TICKETING_URL:http://localhost:8083}

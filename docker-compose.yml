@@ -1,0 +1,65 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: localroot
+      MYSQL_DATABASE: sagadb
+      MYSQL_USER: saga
+      MYSQL_PASSWORD: saga
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -plocalroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/bookingdb
+    depends_on:
+      mysql:
+        condition: service_healthy
+  payment-service:
+    build: ./payment-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/paymentdb
+    depends_on:
+      mysql:
+        condition: service_healthy
+  ticketing-service:
+    build: ./ticketing-service
+    ports:
+      - "8083:8083"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/ticketdb
+    depends_on:
+      mysql:
+        condition: service_healthy
+  saga-orchestrator:
+    build: ./saga-orchestrator
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/sagadb
+      BOOKING_URL: http://booking-service:8081
+      PAYMENT_URL: http://payment-service:8082
+      TICKETING_URL: http://ticketing-service:8083
+    depends_on:
+      mysql:
+        condition: service_healthy
+      booking-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      ticketing-service:
+        condition: service_started
+volumes:
+  mysql-data:
